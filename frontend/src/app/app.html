@@ -1,0 +1,58 @@
+@if (!isStandaloneLandingRoute) {
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a routerLink="/" class="brand" (click)="closeMenu()">
+        <span class="brand-mark">E</span>
+        <span class="brand-text">EventCraft</span>
+      </a>
+
+      <button type="button" class="menu-toggle" (click)="toggleMenu()" aria-label="Toggle Menu">
+        ☰
+      </button>
+
+      <nav class="nav-links" [class.open]="menuOpen">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+          Explore Events
+        </a>
+
+        @if (auth.isOrgAuthenticated()) {
+          <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMenu()">Dashboard</a>
+          <a routerLink="/events/new" routerLinkActive="active" (click)="closeMenu()">+ Create Event</a>
+          <div class="org-chip">
+            @if (auth.organization()?.logoUrl) {
+              <img [src]="api.resolveAssetUrl(auth.organization()?.logoUrl)" alt="Org logo" />
+            }
+            <span>{{ auth.organization()?.name }}</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="auth.logoutOrg(); closeMenu()">
+            Logout
+          </button>
+        } @else {
+          <a routerLink="/login" routerLinkActive="active" (click)="closeMenu()">Org Login</a>
+          <a routerLink="/register" class="btn btn-primary btn-sm" (click)="closeMenu()">
+            Get Started
+          </a>
+        }
+
+        @if (auth.isAdminAuthenticated()) {
+          <a routerLink="/admin" routerLinkActive="active" (click)="closeMenu()">Admin Panel</a>
+        } @else {
+          <a routerLink="/admin/login" class="admin-link" (click)="closeMenu()">Admin</a>
+        }
+      </nav>
+    </div>
+  </header>
+}
+
+<main class="main-shell">
+  <router-outlet />
+</main>
+
+<div class="toast-stack" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="toast-item" [class]="'toast-' + t.type">
+      <span>{{ t.text }}</span>
+      <button type="button" class="toast-close" (click)="toast.dismiss(t.id)">×</button>
+    </div>
+  }
+</div>
