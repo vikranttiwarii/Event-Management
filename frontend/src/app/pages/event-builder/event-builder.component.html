@@ -1,0 +1,670 @@
+@if (loading()) {
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <span>Loading Event Studio...</span>
+  </div>
+} @else if (event(); as evt) {
+  <div class="studio-bar">
+    <div class="container studio-bar-inner">
+      <div>
+        <a [routerLink]="['/events', evt._id, 'manage']" class="back-link">← Manage Event</a>
+        <div class="studio-title-row">
+          <h1>{{ evt.name }}</h1>
+          <span
+            class="badge"
+            [class.badge-success]="evt.status === 'published'"
+            [class.badge-warning]="evt.status === 'draft'"
+          >
+            {{ evt.status | titlecase }}
+          </span>
+        </div>
+        <div class="public-url-hint">
+          Public URL: <code>/event/{{ evt.slug }}</code>
+        </div>
+      </div>
+
+      <div class="studio-actions">
+        <button type="button" class="btn btn-secondary" (click)="showPreview.set(!showPreview())">
+          {{ showPreview() ? '✕ Close Live Preview' : '👁 Preview Landing Page' }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-success]="evt.status !== 'published'"
+          [class.btn-secondary]="evt.status === 'published'"
+          (click)="togglePublish()"
+        >
+          {{ evt.status === 'published' ? 'Unpublish Event' : '🚀 Publish Event' }}
+        </button>
+        @if (evt.status === 'published') {
+          <a [routerLink]="['/event', evt.slug]" target="_blank" class="btn btn-primary">
+            Open Live Page ↗
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (showPreview()) {
+    <div class="preview-shell">
+      <div class="preview-banner">
+        <div class="container preview-banner-inner">
+          <span><strong>Live Preview Mode</strong> — Reviewing your current landing page & registration form</span>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="showPreview.set(false)">
+            Back to Editor
+          </button>
+        </div>
+      </div>
+      <app-landing-renderer
+        [event]="evt"
+        [ticketCategories]="ticketCategories()"
+        [previewMode]="true"
+      />
+    </div>
+  } @else {
+    <div class="container studio-body">
+      <div class="tabs-bar">
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'landing'"
+          (click)="activeTab.set('landing')"
+        >
+          1. Landing Page Builder
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'form'"
+          (click)="activeTab.set('form')"
+        >
+          2. Registration Form Builder
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'tickets'"
+          (click)="activeTab.set('tickets')"
+        >
+          3. Ticket Categories & Window
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'details'"
+          (click)="activeTab.set('details')"
+        >
+          4. Basic Details & Media
+        </button>
+      </div>
+
+      <!-- TAB 1: LANDING PAGE BUILDER -->
+      @if (activeTab() === 'landing') {
+        <div class="builder-grid">
+          <div class="builder-col">
+            <div class="card card-pad panel-block">
+              <div class="panel-head">
+                <h2>Template & Appearance</h2>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="saveLandingPage()">
+                  {{ saving() ? 'Saving...' : 'Save Landing Page' }}
+                </button>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Select Layout Template (3 Choices)</label>
+                <div class="tpl-grid">
+                  <button
+                    type="button"
+                    class="tpl-card"
+                    [class.selected]="evt.landingPage.template === 'modern-hero'"
+                    (click)="evt.landingPage.template = 'modern-hero'"
+                  >
+                    <strong>Modern Hero</strong>
+                    <span>Gradient banner + crisp cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="tpl-card"
+                    [class.selected]="evt.landingPage.template === 'editorial-minimal'"
+                    (click)="evt.landingPage.template = 'editorial-minimal'"
+                  >
+                    <strong>Editorial Minimal</strong>
+                    <span>Clean light typographic layout</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="tpl-card"
+                    [class.selected]="evt.landingPage.template === 'vibrant-fest'"
+                    (click)="evt.landingPage.template = 'vibrant-fest'"
+                  >
+                    <strong>Vibrant Fest</strong>
+                    <span>Bold dark conference theme</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Hero Heading</label>
+                  <input type="text" class="form-control" [(ngModel)]="evt.landingPage.heroHeading" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">CTA Button Label</label>
+                  <input type="text" class="form-control" [(ngModel)]="evt.landingPage.heroCtaText" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Hero Subheading / Tagline</label>
+                <textarea rows="2" class="form-control" [(ngModel)]="evt.landingPage.heroSubheading"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Custom Hero Banner Image</label>
+                <input type="file" accept="image/*" class="form-control" (change)="uploadBanner($event)" />
+                @if (evt.landingPage.customBannerUrl) {
+                  <img
+                    [src]="api.resolveAssetUrl(evt.landingPage.customBannerUrl)"
+                    alt="Hero banner"
+                    class="banner-thumb"
+                  />
+                }
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Event Highlights</label>
+                <div class="inline-add">
+                  <input
+                    type="text"
+                    class="form-control"
+                    [(ngModel)]="newHighlight"
+                    placeholder="e.g. Free Swag & Certificate"
+                  />
+                  <button type="button" class="btn btn-secondary" (click)="addHighlight()">Add</button>
+                </div>
+                <div class="chip-wrap">
+                  @for (h of evt.landingPage.highlights; track $index) {
+                    <span class="badge badge-primary">
+                      {{ h }}
+                      <button type="button" class="chip-x" (click)="removeHighlight($index)">×</button>
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">Primary Color</label>
+                  <input type="color" class="form-control color-input" [(ngModel)]="evt.landingPage.theme.primaryColor" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Accent Color</label>
+                  <input type="color" class="form-control color-input" [(ngModel)]="evt.landingPage.theme.accentColor" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Page Background</label>
+                  <input type="color" class="form-control color-input" [(ngModel)]="evt.landingPage.theme.backgroundColor" />
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Font Family</label>
+                  <select class="form-control" [(ngModel)]="evt.landingPage.theme.fontFamily">
+                    <option value="Inter">Inter (Modern Sans)</option>
+                    <option value="Poppins">Poppins (Geometric)</option>
+                    <option value="Space Grotesk">Space Grotesk (Tech)</option>
+                    <option value="Playfair Display">Playfair Display (Editorial)</option>
+                    <option value="Roboto">Roboto (Classic)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Card & Button Corners</label>
+                  <select class="form-control" [(ngModel)]="evt.landingPage.theme.borderRadius">
+                    <option value="rounded">Rounded (12px)</option>
+                    <option value="sharp">Sharp (2px)</option>
+                    <option value="pill">Soft Pill (22px)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-col">
+            <div class="card card-pad panel-block">
+              <div class="panel-head">
+                <div>
+                  <h2>Page Sections (Drag & Drop or Move)</h2>
+                  <p class="form-hint">Reorder, toggle visibility, edit content, or add new sections.</p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="saveLandingPage()">
+                  {{ saving() ? 'Saving...' : 'Save Sections' }}
+                </button>
+              </div>
+
+              <div class="add-section-bar">
+                <span class="form-label">Add Section:</span>
+                @for (st of sectionTypes; track st.type) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="addSection(st.type)">
+                    + {{ st.label }}
+                  </button>
+                }
+              </div>
+
+              <div cdkDropList (cdkDropListDropped)="dropSection($event)" class="sections-stack">
+                @for (sec of evt.landingPage.sections; track sec.id; let i = $index) {
+                  <div class="section-editor-card" cdkDrag>
+                    <div class="sec-bar">
+                      <div class="sec-left">
+                        <span class="drag-handle" cdkDragHandle title="Drag to reorder">⋮⋮</span>
+                        <input type="checkbox" [(ngModel)]="sec.visible" title="Show on public page" />
+                        <input type="text" class="sec-title-input" [(ngModel)]="sec.title" />
+                        <span class="badge badge-muted">{{ sec.type }}</span>
+                      </div>
+                      <div class="sec-controls">
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="moveSection(i, -1)" [disabled]="i === 0">↑</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="moveSection(i, 1)" [disabled]="i === evt.landingPage.sections.length - 1">↓</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="removeSection(i)">🗑</button>
+                      </div>
+                    </div>
+
+                    @if (sec.visible) {
+                      <div class="sec-body-editor">
+                        @switch (sec.type) {
+                          @case ('about') {
+                            <div class="form-group">
+                              <label class="form-label">Subtitle</label>
+                              <input type="text" class="form-control" [(ngModel)]="sec.content['subtitle']" />
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                              <label class="form-label">Body Content</label>
+                              <textarea rows="3" class="form-control" [(ngModel)]="sec.content['body']"></textarea>
+                            </div>
+                          }
+
+                          @case ('venue') {
+                            <div class="form-group">
+                              <label class="form-label">Venue Address / Online Platform</label>
+                              <input type="text" class="form-control" [(ngModel)]="sec.content['address']" />
+                            </div>
+                            <div class="grid-2">
+                              <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">Directions / Entry Notes</label>
+                                <input type="text" class="form-control" [(ngModel)]="sec.content['directions']" />
+                              </div>
+                              <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">Google Maps / Meeting URL</label>
+                                <input type="url" class="form-control" [(ngModel)]="sec.content['mapLink']" />
+                              </div>
+                            </div>
+                          }
+
+                          @case ('contact') {
+                            <div class="grid-2">
+                              <div class="form-group">
+                                <label class="form-label">Contact Email</label>
+                                <input type="email" class="form-control" [(ngModel)]="sec.content['email']" />
+                              </div>
+                              <div class="form-group">
+                                <label class="form-label">Contact Phone</label>
+                                <input type="tel" class="form-control" [(ngModel)]="sec.content['phone']" />
+                              </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                              <label class="form-label">Additional Note</label>
+                              <input type="text" class="form-control" [(ngModel)]="sec.content['note']" />
+                            </div>
+                          }
+
+                          @case ('schedule') {
+                            @for (item of sec.content['items'] || []; track $index; let j = $index) {
+                              <div class="sub-item-box">
+                                <div class="grid-3">
+                                  <input type="text" class="form-control" [(ngModel)]="item.time" placeholder="Time" />
+                                  <input type="text" class="form-control" [(ngModel)]="item.title" placeholder="Session Title" />
+                                  <input type="text" class="form-control" [(ngModel)]="item.speaker" placeholder="Speaker" />
+                                </div>
+                                <div class="sub-item-row2">
+                                  <input type="text" class="form-control" [(ngModel)]="item.description" placeholder="Short description" />
+                                  <button type="button" class="btn btn-secondary btn-sm" (click)="removeSectionItem(sec, j)">✕</button>
+                                </div>
+                              </div>
+                            }
+                            <button type="button" class="btn btn-secondary btn-sm" (click)="addSectionItem(sec)">
+                              + Add Schedule Slot
+                            </button>
+                          }
+
+                          @case ('speakers') {
+                            @for (sp of sec.content['items'] || []; track $index; let j = $index) {
+                              <div class="sub-item-box">
+                                <div class="grid-2">
+                                  <input type="text" class="form-control" [(ngModel)]="sp.name" placeholder="Speaker Name" />
+                                  <input type="text" class="form-control" [(ngModel)]="sp.role" placeholder="Role / Organization" />
+                                </div>
+                                <div class="sub-item-row2">
+                                  <input type="text" class="form-control" [(ngModel)]="sp.bio" placeholder="Short bio" />
+                                  <input type="file" accept="image/*" class="form-control" style="max-width: 190px;" (change)="uploadItemImage(sp, 'photoUrl', $event)" />
+                                  <button type="button" class="btn btn-secondary btn-sm" (click)="removeSectionItem(sec, j)">✕</button>
+                                </div>
+                              </div>
+                            }
+                            <button type="button" class="btn btn-secondary btn-sm" (click)="addSectionItem(sec)">
+                              + Add Speaker
+                            </button>
+                          }
+
+                          @case ('sponsors') {
+                            @for (spon of sec.content['items'] || []; track $index; let j = $index) {
+                              <div class="sub-item-box">
+                                <div class="sub-item-row2">
+                                  <input type="text" class="form-control" [(ngModel)]="spon.name" placeholder="Sponsor Name" />
+                                  <input type="text" class="form-control" [(ngModel)]="spon.tier" placeholder="Tier (Gold, Silver...)" />
+                                  <input type="file" accept="image/*" class="form-control" (change)="uploadItemImage(spon, 'logoUrl', $event)" />
+                                  <button type="button" class="btn btn-secondary btn-sm" (click)="removeSectionItem(sec, j)">✕</button>
+                                </div>
+                              </div>
+                            }
+                            <button type="button" class="btn btn-secondary btn-sm" (click)="addSectionItem(sec)">
+                              + Add Sponsor
+                            </button>
+                          }
+
+                          @case ('faqs') {
+                            @for (faq of sec.content['items'] || []; track $index; let j = $index) {
+                              <div class="sub-item-box">
+                                <input type="text" class="form-control" [(ngModel)]="faq.question" placeholder="Question" style="margin-bottom: 6px;" />
+                                <div class="sub-item-row2">
+                                  <input type="text" class="form-control" [(ngModel)]="faq.answer" placeholder="Answer" />
+                                  <button type="button" class="btn btn-secondary btn-sm" (click)="removeSectionItem(sec, j)">✕</button>
+                                </div>
+                              </div>
+                            }
+                            <button type="button" class="btn btn-secondary btn-sm" (click)="addSectionItem(sec)">
+                              + Add FAQ
+                            </button>
+                          }
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB 2: DYNAMIC REGISTRATION FORM BUILDER -->
+      @if (activeTab() === 'form') {
+        <div class="card card-pad">
+          <div class="panel-head">
+            <div>
+              <h2>Dynamic Registration Form Builder</h2>
+              <p class="form-hint">Choose which participant details to collect. Changes sync automatically to the public event page.</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-secondary" (click)="addCustomField()">+ Custom Field</button>
+              <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveFormFields()">
+                {{ saving() ? 'Saving...' : 'Save Form Fields' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="presets-bar">
+            <span class="form-label">Quick Presets:</span>
+            @for (p of fieldPresets; track p.label) {
+              <button type="button" class="btn btn-secondary btn-sm" (click)="addPresetField(p)">
+                + {{ p.label }}
+              </button>
+            }
+          </div>
+
+          <div cdkDropList (cdkDropListDropped)="dropField($event)" class="fields-stack">
+            @for (field of evt.formFields; track field.id; let i = $index) {
+              <div class="field-editor-card" cdkDrag>
+                <div class="field-editor-head">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <span class="drag-handle" cdkDragHandle>⋮⋮</span>
+                    <strong>Field #{{ i + 1 }}</strong>
+                    <label class="req-toggle">
+                      <input type="checkbox" [(ngModel)]="field.required" /> Mandatory
+                    </label>
+                  </div>
+                  <div class="sec-controls">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="moveField(i, -1)" [disabled]="i === 0">↑</button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="moveField(i, 1)" [disabled]="i === evt.formFields.length - 1">↓</button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="removeField(i)">Remove</button>
+                  </div>
+                </div>
+
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label class="form-label">Field Label *</label>
+                    <input type="text" class="form-control" [(ngModel)]="field.label" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Field Type</label>
+                    <select class="form-control" [(ngModel)]="field.type">
+                      @for (ft of fieldTypes; track ft.value) {
+                        <option [value]="ft.value">{{ ft.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Placeholder</label>
+                    <input type="text" class="form-control" [(ngModel)]="field.placeholder" />
+                  </div>
+                </div>
+
+                @if (field.type === 'dropdown' || field.type === 'radio' || field.type === 'checkbox') {
+                  <div class="form-group" style="margin-bottom: 6px;">
+                    <label class="form-label">Options (comma-separated)</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [ngModel]="optionsAsString(field)"
+                      (ngModelChange)="updateFieldOptions(field, $event)"
+                      placeholder="Option A, Option B, Option C"
+                    />
+                  </div>
+                }
+
+                @if ((field.type === 'short_text' || field.type === 'long_text') && field.validation) {
+                  <div class="grid-2">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label">Min Length (Bonus)</label>
+                      <input type="number" class="form-control" [(ngModel)]="field.validation.minLength" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label">Max Length (Bonus)</label>
+                      <input type="number" class="form-control" [(ngModel)]="field.validation.maxLength" />
+                    </div>
+                  </div>
+                }
+
+                @if (field.type === 'number' && field.validation) {
+                  <div class="grid-2">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label">Min Value (Bonus)</label>
+                      <input type="number" class="form-control" [(ngModel)]="field.validation.min" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label">Max Value (Bonus)</label>
+                      <input type="number" class="form-control" [(ngModel)]="field.validation.max" />
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- TAB 3: TICKET CATEGORIES & REGISTRATION WINDOW -->
+      @if (activeTab() === 'tickets') {
+        <div class="grid-2">
+          <div class="card card-pad">
+            <h2 style="margin-top: 0;">Add Free Ticket Category</h2>
+            <div class="form-group">
+              <label class="form-label">Category Name *</label>
+              <input type="text" class="form-control" [(ngModel)]="newTicket.name" placeholder="e.g. VIP Pass" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Seat Capacity *</label>
+              <input type="number" min="1" class="form-control" [(ngModel)]="newTicket.capacity" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <input type="text" class="form-control" [(ngModel)]="newTicket.description" placeholder="Perks or eligibility" />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addTicket()">+ Add Ticket Category</button>
+
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 24px 0;" />
+
+            <h3>Overall Event Capacity & Registration Dates</h3>
+            <div class="form-group">
+              <label class="form-label">Max Event Registrations</label>
+              <input type="number" min="1" class="form-control" [(ngModel)]="evt.maxRegistrations" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Registration Start</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  [ngModel]="formatDateInput(evt.registrationStartDate)"
+                  (ngModelChange)="evt.registrationStartDate = $event"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Registration End</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  [ngModel]="formatDateInput(evt.registrationEndDate)"
+                  (ngModelChange)="evt.registrationEndDate = $event"
+                />
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="saveDetails()">
+              Save Capacity & Window Dates
+            </button>
+          </div>
+
+          <div class="card card-pad">
+            <h2 style="margin-top: 0;">Existing Ticket Categories</h2>
+            <div class="fields-stack">
+              @for (t of ticketCategories(); track t._id) {
+                <div class="field-editor-card">
+                  <div class="grid-2">
+                    <div class="form-group">
+                      <label class="form-label">Name</label>
+                      <input type="text" class="form-control" [(ngModel)]="t.name" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Capacity ({{ t.registeredCount }} booked)</label>
+                      <input type="number" [min]="t.registeredCount || 1" class="form-control" [(ngModel)]="t.capacity" />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-control" [(ngModel)]="t.description" />
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label class="req-toggle">
+                      <input type="checkbox" [(ngModel)]="t.isActive" /> Active on public page
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                      <button type="button" class="btn btn-primary btn-sm" (click)="saveTicket(t)">Save</button>
+                      @if (t.registeredCount === 0) {
+                        <button type="button" class="btn btn-danger btn-sm" (click)="deleteTicket(t)">Delete</button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB 4: BASIC DETAILS & MEDIA -->
+      @if (activeTab() === 'details') {
+        <div class="card card-pad">
+          <div class="panel-head">
+            <h2 style="margin: 0;">Edit Event Details</h2>
+            <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveDetails()">
+              {{ saving() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Event Name</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Public Slug</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.slug" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea rows="3" class="form-control" [(ngModel)]="evt.description"></textarea>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input
+                type="date"
+                class="form-control"
+                [ngModel]="formatDateInput(evt.date)"
+                (ngModelChange)="evt.date = $event"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Start Time</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.startTime" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Time</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.endTime" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Mode</label>
+              <select class="form-control" [(ngModel)]="evt.mode">
+                <option value="offline">Offline</option>
+                <option value="online">Online</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Venue / Location</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.venue" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Promotional Video URL</label>
+              <input type="url" class="form-control" [(ngModel)]="evt.promoVideoUrl" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Organizer Details</label>
+              <input type="text" class="form-control" [(ngModel)]="evt.organizerDetails" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Email</label>
+              <input type="email" class="form-control" [(ngModel)]="evt.contactEmail" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Phone</label>
+              <input type="tel" class="form-control" [(ngModel)]="evt.contactPhone" />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

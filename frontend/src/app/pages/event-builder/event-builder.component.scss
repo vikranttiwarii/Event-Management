@@ -1,0 +1,167 @@
+.studio-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.studio-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.back-link { font-size: 13px; color: var(--primary); font-weight: 600; }
+.studio-title-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.studio-title-row h1 { margin: 0; font-size: 22px; }
+.public-url-hint { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.studio-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.preview-banner {
+  background: #1e293b;
+  color: #fff;
+  padding: 10px 0;
+}
+.preview-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.studio-body { padding: 24px 20px 64px; }
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.tab-btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.builder-grid {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1024px) {
+  .builder-grid { grid-template-columns: 1fr; }
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.panel-head h2 { margin: 0; font-size: 18px; }
+
+.tpl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 640px) { .tpl-grid { grid-template-columns: 1fr; } }
+.tpl-card {
+  text-align: left;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.tpl-card span { color: var(--text-muted); font-size: 11px; }
+.tpl-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+
+.banner-thumb { margin-top: 8px; width: 100%; max-height: 110px; object-fit: cover; border-radius: 8px; }
+.inline-add { display: flex; gap: 8px; margin-bottom: 8px; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-x { background: none; border: none; color: inherit; cursor: pointer; font-weight: 700; margin-left: 4px; }
+.color-input { height: 42px; padding: 4px; }
+
+.add-section-bar,
+.presets-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-muted);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.sections-stack,
+.fields-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-editor-card,
+.field-editor-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: #fff;
+}
+
+.sec-bar,
+.field-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sec-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; }
+.drag-handle { cursor: grab; color: var(--text-muted); font-weight: 700; user-select: none; }
+.sec-title-input {
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex: 1;
+}
+.sec-title-input:focus { outline: none; border-color: var(--primary); background: var(--surface-muted); }
+.sec-controls { display: flex; gap: 6px; }
+.sec-body-editor { padding-top: 10px; border-top: 1px solid var(--border); }
+
+.sub-item-box {
+  background: var(--surface-muted);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.sub-item-row2 {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  align-items: center;
+}
+.req-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
